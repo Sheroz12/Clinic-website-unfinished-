@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CareBook Clinic — Book Doctors, Specialists & Diagnostics</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        med: {
+                            DEFAULT: '#0D9488',
+                            dark: '#0F766E',
+                            light: '#F0FDFA',
+                            mint: '#CCFBF1',
+                            soft: '#E6FFFA'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .doctor-card {
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .doctor-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 14px 28px -10px rgba(15, 23, 42, 0.12);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-med selection:text-white">
+
+    <!-- ==================== 1. STICKY HEADER ==================== -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 sm:h-20 gap-3">
+                <!-- Brand Logo -->
+                <a href="#" onclick="resetClinicFilters(event)" class="flex items-center gap-2.5 shrink-0 group">
+                    <div class="w-10 h-10 rounded-xl bg-med flex items-center justify-center text-white shadow-md shadow-med/25 group-hover:scale-105 transition-transform">
+                        <!-- Custom Inline SVG Medical Cross & Heartbeat Mark -->
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                        </svg>
+                    </div>
+                    <div>
+                        <span class="font-display font-extrabold text-xl sm:text-2xl tracking-tight text-slate-900 leading-none block">
+                            Care<span class="text-med">Book</span>
+                        </span>
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 hidden sm:block">Clinic &amp; Care Portal</span>
+                    </div>
+                </a>
+
+                <!-- Center Trust Strip (Desktop) -->
+                <div class="hidden lg:flex items-center gap-5 text-xs font-semibold text-slate-600">
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-doctor text-med"></i>
+                        <span>PMDC Verified Specialists</span>
+                    </span>
+                    <span class="text-slate-300">•</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-clock text-med"></i>
+                        <span>Instant Slot Confirmation</span>
+                    </span>
+                    <span class="text-slate-300">•</span>
+                    <span class="inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-heart text-med"></i>
+                        <span>Transparent PKR Fees</span>
+                    </span>
+                </div>
+
+                <!-- Right Action: My Bookings Counter Button -->
+                <div class="flex items-center gap-2.5 shrink-0">
+                    <button onclick="openBookingsDrawer()" class="relative flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-med hover:bg-med-dark text-white font-bold text-xs sm:text-sm shadow-md shadow-med/25 active:scale-95 transition-all">
+                        <i class="fa-regular fa-calendar-check"></i>
+                        <span>My Bookings</span>
+                        <span id="header-bookings-count" class="inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full bg-white text-med text-xs font-extrabold">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 2. HERO, SEARCH & SPECIALTY FILTER BAR ==================== -->
+    <section class="bg-gradient-to-br from-med-light via-white to-teal-50/70 border-b border-slate-200/70">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10 space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <!-- Left Copy & Search Box -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-med-mint text-med-dark text-xs font-bold tracking-wide">
+                        <i class="fa-solid fa-heart-pulse"></i>
+                        <span>SAME-DAY &amp; UPCOMING CLINIC APPOINTMENTS</span>
+                    </div>
+
+                    <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[42px] text-slate-900 leading-tight">
+                        Book Trusted Doctors &amp; <span class="text-med">Diagnostics</span> in Minutes
+                    </h1>
+
+                    <p class="text-slate-600 text-sm sm:text-base max-w-2xl">
+                        Search by specialist name, condition, or clinic branch, pick an available date and time slot, and manage your appointments effortlessly.
+                    </p>
+
+                    <!-- Search Input Bar -->
+                    <div class="relative max-w-2xl pt-1">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm absolute left-4 top-[calc(50%+2px)] -translate-y-1/2"></i>
+                        <input
+                            type="text"
+                            id="doctor-search-input"
+                            oninput="handleDoctorSearch(this.value)"
+                            placeholder="Search doctor, specialty, skin, dental, child care, lab test..."
+                            class="w-full pl-11 pr-10 py-3 sm:py-3.5 rounded-2xl bg-white border border-slate-200 focus:border-med focus:ring-4 focus:ring-med/10 text-sm text-slate-800 placeholder-slate-400 shadow-sm outline-none transition-all"
+                        >
+                        <button id="clear-doctor-search" onclick="clearDoctorSearch()" aria-label="Clear Search" class="hidden absolute right-3.5 top-[calc(50%+2px)] -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-circle-xmark"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Clinic Highlights Card -->
+                <div class="lg:col-span-4">
+                    <div class="bg-white rounded-3xl p-5 border border-teal-100 shadow-sm space-y-3.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-extrabold uppercase tracking-wider text-med">CareBook Promise</span>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold">Open Today</span>
+                        </div>
+                        <div class="space-y-2.5 text-xs sm:text-sm text-slate-700">
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-med-light text-med flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-check text-xs"></i>
+                                </span>
+                                <span>No hidden booking charges — pay fee at clinic</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-med-light text-med flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-check text-xs"></i>
+                                </span>
+                                <span>Flexible slot rescheduling &amp; easy cancellation</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <span class="w-7 h-7 rounded-lg bg-med-light text-med flex items-center justify-center shrink-0">
+                                    <i class="fa-solid fa-check text-xs"></i>
+                                </span>
+                                <span>Digital &amp; lab diagnostic reports ready fast</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Specialty Filter Chips Bar -->
+            <div class="pt-1">
+                <div id="specialty-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-1">
+                    <!-- Populated dynamically via JS -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== 3. SPECIALISTS & DIAGNOSTICS GRID ==================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Results Header & Availability Filter -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+            <div>
+                <h2 id="specialists-heading" class="font-display font-extrabold text-xl sm:text-2xl text-slate-900">All Specialists &amp; Services</h2>
+                <p id="specialists-subheading" class="text-xs sm:text-sm text-slate-500 mt-0.5">Showing verified doctors and diagnostic centers</p>
+            </div>
+
+            <div class="flex items-center gap-2.5 self-start sm:self-auto">
+                <button id="today-only-btn" onclick="toggleTodayOnlyFilter()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-med text-xs font-bold text-slate-700 transition-colors">
+                    <i class="fa-regular fa-clock text-med"></i>
+                    <span>Available Today</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Cards Grid -->
+        <div id="doctors-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Populated dynamically via JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-doctors-state" class="hidden bg-white rounded-3xl border border-slate-200/80 p-12 text-center space-y-3 shadow-2xs">
+            <div class="w-16 h-16 rounded-2xl bg-med-light text-med flex items-center justify-center mx-auto text-2xl">
+                <i class="fa-solid fa-stethoscope"></i>
+            </div>
+            <h3 class="font-display font-extrabold text-lg text-slate-900">No specialists or services match your search</h3>
+            <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">Try searching another specialty (Dermatology, Dental, Pediatrics, Diagnostics) or reset filters.</p>
+            <button onclick="resetClinicFilters()" class="mt-2 px-5 py-2.5 rounded-xl bg-med hover:bg-med-dark text-white text-xs sm:text-sm font-bold transition-colors">
+                Reset All Filters
+            </button>
+        </div>
+    </main>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-white border-t border-slate-200 mt-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
+            <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-med text-white flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-plus"></i>
+                </span>
+                <span class="font-display font-extrabold text-sm text-slate-900">CareBook Clinic</span>
+                <span>• Appointments &amp; Diagnostics in PKR</span>
+            </div>
+            <p>All consultation &amp; test fees in PKR (Rs.). Portfolio demonstration build.</p>
+        </div>
+    </footer>
+
+    <!-- ==================== 4. INTERACTIVE BOOKING MODAL ==================== -->
+    <div id="booking-modal" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeBookingModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+        <div class="fixed inset-0 overflow-y-auto flex items-end sm:items-center justify-center p-0 sm:p-4 pointer-events-none">
+            <div class="bg-white w-full max-w-xl sm:rounded-3xl rounded-t-3xl shadow-2xl overflow-hidden pointer-events-auto max-h-[92vh] flex flex-col">
+
+                <!-- Modal Top Bar -->
+                <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-med-light/60 shrink-0">
+                    <div class="flex items-center gap-3">
+                        <img id="bm-doctor-avatar" src="" alt="Doctor" class="w-12 h-12 rounded-2xl object-cover border border-teal-200 bg-white">
+                        <div>
+                            <span id="bm-specialty-tag" class="text-[11px] font-extrabold uppercase tracking-wider text-med">Specialty</span>
+                            <h3 id="bm-doctor-name" class="font-display font-extrabold text-base sm:text-lg text-slate-900 leading-tight">Doctor Name</h3>
+                        </div>
+                    </div>
+                    <button onclick="closeBookingModal()" aria-label="Close Booking Modal" class="w-9 h-9 rounded-full hover:bg-white text-slate-500 flex items-center justify-center transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Scrollable Booking Form Body -->
+                <form id="booking-form" onsubmit="confirmAppointmentBooking(event)" class="p-5 sm:p-6 overflow-y-auto space-y-5">
+
+                    <!-- Fee & Clinic Location Strip -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                        <div class="text-xs">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Clinic Branch</p>
+                            <p id="bm-clinic-branch" class="font-bold text-slate-800 mt-0.5">Gulshan Medical Center</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-slate-400 font-semibold uppercase text-[10px]">Consultation Fee</p>
+                            <p id="bm-fee-display" class="font-display font-extrabold text-base sm:text-lg text-med">Rs. 2,000</p>
+                        </div>
+                    </div>
+
+                    <!-- Step 1: Date Selector -->
+                    <div class="space-y-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                            1. Select Appointment Date *
+                        </label>
+                        <div id="bm-date-pills" class="grid grid-cols-3 gap-2.5">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Time Slot Pills -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                                2. Select Available Time Slot *
+                            </label>
+                            <span id="bm-slot-hint" class="text-[11px] text-slate-400 font-medium">Tap a slot</span>
+                        </div>
+                        <div id="bm-time-pills" class="flex flex-wrap gap-2">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                        <p id="bm-slot-error" class="hidden text-xs font-semibold text-rose-600">Please select a time slot to continue.</p>
+                    </div>
+
+                    <!-- Step 3: Patient Details -->
+                    <div class="space-y-3 pt-1 border-t border-slate-100">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                            3. Patient Information
+                        </label>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="patient-name" class="block text-xs font-semibold text-slate-700 mb-1">Patient Full Name *</label>
+                                <input type="text" id="patient-name" required placeholder="e.g. Sara Ahmed" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-med">
+                            </div>
+                            <div>
+                                <label for="patient-phone" class="block text-xs font-semibold text-slate-700 mb-1">Phone Number *</label>
+                                <input type="tel" id="patient-phone" required placeholder="0300-5551234" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-med">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="patient-notes" class="block text-xs font-semibold text-slate-700 mb-1">Symptoms / Reason for Visit (Optional)</label>
+                            <textarea id="patient-notes" rows="2" placeholder="Briefly describe symptoms, test needed, or questions for the doctor..." class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-med"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Submit CTA -->
+                    <button type="submit" class="w-full py-3.5 rounded-xl bg-med hover:bg-med-dark text-white font-bold text-sm shadow-lg shadow-med/25 transition-all flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-calendar-check"></i>
+                        <span>Confirm Appointment</span>
+                    </button>
+                </form>
+
+                <!-- Booking Confirmation View (replaces form after submit) -->
+                <div id="bm-confirmation-view" class="hidden p-6 sm:p-7 text-center space-y-4">
+                    <div class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto text-2xl">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <div>
+                        <span id="conf-booking-ref" class="inline-block px-2.5 py-0.5 rounded-md bg-med-light text-med font-mono text-xs font-bold">APT-1024</span>
+                        <h4 class="font-display font-extrabold text-2xl text-slate-900 mt-1.5">Appointment Confirmed!</h4>
+                        <p id="conf-summary-text" class="text-xs sm:text-sm text-slate-600 mt-1 max-w-md mx-auto">
+                            Your booking details have been saved to My Bookings.
+                        </p>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 text-left text-xs space-y-1.5 max-w-md mx-auto">
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Specialist:</span>
+                            <span id="conf-doctor" class="font-bold text-slate-900"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Date &amp; Slot:</span>
+                            <span id="conf-slot" class="font-bold text-med"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Patient:</span>
+                            <span id="conf-patient" class="font-bold text-slate-900"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-slate-500">Fee:</span>
+                            <span id="conf-fee" class="font-display font-extrabold text-slate-900"></span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5 pt-2">
+                        <button onclick="closeBookingModal(); openBookingsDrawer();" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-med hover:bg-med-dark text-white text-xs sm:text-sm font-bold transition-colors">
+                            View in My Bookings
+                        </button>
+                        <button onclick="closeBookingModal()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs sm:text-sm font-bold transition-colors">
+                            Done
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 5. MY BOOKINGS SLIDE-OVER DRAWER ==================== -->
+    <div id="bookings-drawer" class="fixed inset-0 z-50 hidden">
+        <div onclick="closeBookingsDrawer()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+        <div class="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl flex flex-col">
+            <!-- Header -->
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-med-light/40">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-med text-white flex items-center justify-center">
+                        <i class="fa-regular fa-calendar-check"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-lg text-slate-900 leading-none">My Bookings</h3>
+                        <p id="bookings-drawer-sub" class="text-xs text-slate-500 mt-1">Manage upcoming &amp; past appointments</p>
+                    </div>
+                </div>
+                <button onclick="closeBookingsDrawer()" aria-label="Close My Bookings" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Filter Tabs inside Drawer -->
+            <div class="px-5 py-2.5 border-b border-slate-100 flex items-center gap-2 bg-white text-xs font-bold">
+                <button id="b-filter-active" onclick="setBookingsFilter('active')" class="px-3 py-1.5 rounded-lg bg-med text-white transition-colors">
+                    Upcoming
+                </button>
+                <button id="b-filter-all" onclick="setBookingsFilter('all')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200/70 transition-colors">
+                    All History
+                </button>
+            </div>
+
+            <!-- Bookings List -->
+            <div id="bookings-list-container" class="flex-1 overflow-y-auto p-5 space-y-3.5">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-xl">
+        <i class="fa-solid fa-circle-check text-med-mint"></i>
+        <span id="toast-message">Updated</span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT STATE & LOGIC ==================== -->
+    <script>
+        // -------------------- DATA --------------------
+        const SPECIALTIES = [
+            { id: 'All', label: 'All Specialties', icon: 'fa-house-medical' },
+            { id: 'General Physician', label: 'General Physician', icon: 'fa-user-doctor' },
+            { id: 'Dermatology', label: 'Dermatology', icon: 'fa-sparkles' },
+            { id: 'Dental', label: 'Dental', icon: 'fa-tooth' },
+            { id: 'Pediatrics', label: 'Pediatrics', icon: 'fa-baby' },
+            { id: 'Diagnostics', label: 'Diagnostics', icon: 'fa-microscope' }
+        ];
+
+        const DATE_OPTIONS = [
+            { id: 'Today', label: 'Today', sub: 'Dec 09' },
+            { id: 'Tomorrow', label: 'Tomorrow', sub: 'Dec 10' },
+            { id: 'Fri, Dec 11', label: 'Fri, Dec 11', sub: 'Next Day' }
+        ];
+
+        const DOCTORS_AND_SERVICES = [
+            {
+                id: 'doc-1',
+                name: 'Dr. Bilal Siddiqui, MBBS, FCPS',
+                specialty: 'General Physician',
+                experience: '11 yrs exp',
+                rating: 4.9,
+                reviews: 420,
+                fee: 2000,
+                availableToday: true,
+                nextSlot: 'Today, 05:30 PM',
+                clinic: 'CareBook Main Clinic, Gulshan',
+                slots: ['05:30 PM', '06:00 PM', '06:30 PM', '08:00 PM', '08:30 PM'],
+                image: 'https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: 'doc-2',
+                name: 'Dr. Hina Mansoor, FCPS (Derm)',
+                specialty: 'Dermatology',
+                experience: '9 yrs exp',
+                rating: 4.8,
+                reviews: 315,
+                fee: 2800,
+                availableToday: true,
+                nextSlot: 'Today, 07:00 PM',
+                clinic: 'Skin & Laser Wing, Clifton',
+                slots: ['07:00 PM', '07:30 PM', '08:00 PM', '09:00 PM'],
+                image: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: 'doc-3',
+                name: 'Dr. Saad Kamran, BDS, MDS',
+                specialty: 'Dental',
+                experience: '8 yrs exp',
+                rating: 4.8,
+                reviews: 248,
+                fee: 1800,
+                availableToday: true,
+                nextSlot: 'Today, 04:00 PM',
+                clinic: 'SmileCare Dental Studio, PECHS',
+                slots: ['04:00 PM', '04:45 PM', '05:30 PM', '07:15 PM'],
+                image: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: 'doc-4',
+                name: 'Dr. Mariam Tariq, DCH, FCPS',
+                specialty: 'Pediatrics',
+                experience: '12 yrs exp',
+                rating: 4.9,
+                reviews: 510,
+                fee: 2500,
+                availableToday: true,
+                nextSlot: 'Today, 06:00 PM',
+                clinic: 'Child Wellness Center, Gulshan',
+                slots: ['06:00 PM', '06:30 PM', '07:00 PM', '08:15 PM'],
+                image: 'https://images.unsplash.com/photo-1594824476967-48c8b964273f?auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: 'doc-5',
+                name: 'CareLab Full Body & Blood Panel',
+                specialty: 'Diagnostics',
+                experience: 'Same-day report',
+                rating: 4.7,
+                reviews: 630,
+                fee: 3500,
+                availableToday: true,
+                nextSlot: 'Today, 09:00 AM',
+                clinic: 'CareBook Diagnostic Lab, Main Branch',
+                slots: ['09:00 AM', '10:30 AM', '01:00 PM', '03:30 PM', '05:00 PM'],
+                image: 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&w=500&q=80'
+            },
+            {
+                id: 'doc-6',
+                name: 'Dr. Kamran Aziz, MBBS, MD',
+                specialty: 'General Physician',
+                experience: '14 yrs exp',
+                rating: 4.8,
+                reviews: 390,
+                fee: 2200,
+                availableToday: false,
+                nextSlot: 'Tomorrow, 11:00 AM',
+                clinic: 'CareBook Family Clinic, Bahadurabad',
+                slots: ['11:00 AM', '11:45 AM', '12:30 PM', '04:00 PM'],
+                image: 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&w=500&q=80'
+            }
+        ];
+
+        // -------------------- APPLICATION STATE --------------------
+        let state = {
+            selectedSpecialty: 'All',
+            searchQuery: '',
+            availableTodayOnly: false,
+            bookingsFilter: 'active', // 'active' | 'all'
+            activeBookingDoctorId: null,
+            selectedDate: 'Today',
+            selectedSlot: null,
+            bookings: [
+                {
+                    ref: 'APT-4081',
+                    doctorId: 'doc-1',
+                    doctorName: 'Dr. Bilal Siddiqui, MBBS, FCPS',
+                    specialty: 'General Physician',
+                    clinic: 'CareBook Main Clinic, Gulshan',
+                    fee: 2000,
+                    date: 'Tomorrow',
+                    slot: '06:00 PM',
+                    patientName: 'Zainab Raza',
+                    patientPhone: '0300-4129876',
+                    notes: 'Routine checkup & seasonal fever follow-up',
+                    status: 'Confirmed'
+                }
+            ]
+        };
+
+        // -------------------- INITIALIZATION --------------------
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSpecialtyChips();
+            renderDoctorsGrid();
+            updateBookingsBadge();
+        });
+
+        // -------------------- FORMATTERS --------------------
+        function formatPKR(amount) {
+            return 'Rs. ' + Number(amount || 0).toLocaleString('en-PK');
+        }
+
+        // -------------------- SEARCH & SPECIALTY FILTERS --------------------
+        function renderSpecialtyChips() {
+            const container = document.getElementById('specialty-chips');
+            container.innerHTML = SPECIALTIES.map(spec => {
+                const isActive = state.selectedSpecialty === spec.id;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectSpecialty('${spec.id}')"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-bold whitespace-nowrap transition-all ${
+                            isActive
+                            ? 'bg-med text-white shadow-md shadow-med/25'
+                            : 'bg-white hover:bg-med-light text-slate-700 border border-slate-200/80'
+                        }"
+                    >
+                        <i class="fa-solid ${spec.icon} text-xs"></i>
+                        <span>${spec.label}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectSpecialty(specialtyId) {
+            state.selectedSpecialty = specialtyId;
+            renderSpecialtyChips();
+            renderDoctorsGrid();
+        }
+
+        function handleDoctorSearch(val) {
+            state.searchQuery = val.trim().toLowerCase();
+            document.getElementById('clear-doctor-search').classList.toggle('hidden', val.length === 0);
+            renderDoctorsGrid();
+        }
+
+        function clearDoctorSearch() {
+            document.getElementById('doctor-search-input').value = '';
+            handleDoctorSearch('');
+        }
+
+        function toggleTodayOnlyFilter() {
+            state.availableTodayOnly = !state.availableTodayOnly;
+            const btn = document.getElementById('today-only-btn');
+            if (state.availableTodayOnly) {
+                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-med bg-med-light text-xs font-bold text-med-dark transition-colors';
+            } else {
+                btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-med text-xs font-bold text-slate-700 transition-colors';
+            }
+            renderDoctorsGrid();
+        }
+
+        function resetClinicFilters(e) {
+            if (e) e.preventDefault();
+            state.selectedSpecialty = 'All';
+            state.searchQuery = '';
+            state.availableTodayOnly = false;
+            document.getElementById('doctor-search-input').value = '';
+            document.getElementById('clear-doctor-search').classList.add('hidden');
+            const btn = document.getElementById('today-only-btn');
+            btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-med text-xs font-bold text-slate-700 transition-colors';
+            renderSpecialtyChips();
+            renderDoctorsGrid();
+        }
+
+        // -------------------- RENDER DOCTORS / SERVICES GRID --------------------
+        function renderDoctorsGrid() {
+            const grid = document.getElementById('doctors-grid');
+            const emptyState = document.getElementById('empty-doctors-state');
+            const headingEl = document.getElementById('specialists-heading');
+            const subEl = document.getElementById('specialists-subheading');
+
+            const filtered = DOCTORS_AND_SERVICES.filter(doc => {
+                const matchesSpec = state.selectedSpecialty === 'All' || doc.specialty === state.selectedSpecialty;
+                const matchesToday = !state.availableTodayOnly || doc.availableToday;
+                const matchesQuery = !state.searchQuery ||
+                    doc.name.toLowerCase().includes(state.searchQuery) ||
+                    doc.specialty.toLowerCase().includes(state.searchQuery) ||
+                    doc.clinic.toLowerCase().includes(state.searchQuery);
+                return matchesSpec && matchesToday && matchesQuery;
+            });
+
+            headingEl.textContent = state.selectedSpecialty === 'All'
+                ? 'All Specialists & Services'
+                : state.selectedSpecialty;
+            subEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'option' : 'options'} available${state.searchQuery ? ` for "${state.searchQuery}"` : ''}`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.innerHTML = filtered.map(doc => {
+                const availPill = doc.availableToday
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${doc.nextSlot}</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 text-[11px] font-bold"><i class="fa-regular fa-clock"></i>${doc.nextSlot}</span>`;
+
+                return `
+                    <article class="doctor-card bg-white rounded-2xl border border-slate-200/80 p-5 flex flex-col justify-between shadow-2xs space-y-4">
+                        <div class="space-y-3.5">
+                            <!-- Top Row: Avatar + Name + Rating -->
+                            <div class="flex items-start gap-3.5">
+                                <img
+                                    src="${doc.image}"
+                                    alt="${doc.name}"
+                                    onerror="this.src='https://placehold.co/200x200/F0FDFA/0D9488?text=CareBook'"
+                                    class="w-16 h-16 rounded-2xl object-cover border border-slate-200/80 shrink-0 bg-med-light"
+                                >
+                                <div class="flex-1 min-w-0">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-med">${doc.specialty}</span>
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 text-xs font-bold shrink-0">
+                                            <i class="fa-solid fa-star text-amber-400 text-[11px]"></i> ${doc.rating}
+                                            <span class="text-[10px] text-slate-400 font-medium">(${doc.reviews})</span>
+                                        </span>
+                                    </div>
+                                    <h3 class="font-display font-bold text-base text-slate-900 mt-0.5 line-clamp-1">${doc.name}</h3>
+                                    <p class="text-xs text-slate-500 mt-0.5">${doc.experience} • <span class="text-slate-600 font-medium">${doc.clinic}</span></p>
+                                </div>
+                            </div>
+
+                            <!-- Availability & Fee Box -->
+                            <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                                ${availPill}
+                                <div class="text-right">
+                                    <p class="text-[10px] font-semibold uppercase text-slate-400">Fee</p>
+                                    <p class="font-display font-extrabold text-base text-slate-900">${formatPKR(doc.fee)}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Book Slot CTA -->
+                        <button type="button" onclick="openBookingModal('${doc.id}')" class="w-full py-2.5 px-4 rounded-xl bg-med hover:bg-med-dark text-white font-bold text-xs sm:text-sm shadow-sm shadow-med/20 transition-colors flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-calendar-plus"></i>
+                            <span>Book Slot</span>
+                        </button>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // -------------------- BOOKING MODAL & SLOT SELECTION --------------------
+        function openBookingModal(doctorId) {
+            const doc = DOCTORS_AND_SERVICES.find(d => d.id === doctorId);
+            if (!doc) return;
+
+            state.activeBookingDoctorId = doctorId;
+            state.selectedDate = DATE_OPTIONS[0].id;
+            state.selectedSlot = doc.slots[0] || null;
+
+            // Show form, hide confirmation screen
+            document.getElementById('booking-form').classList.remove('hidden');
+            document.getElementById('bm-confirmation-view').classList.add('hidden');
+            document.getElementById('booking-form').reset();
+            document.getElementById('bm-slot-error').classList.add('hidden');
+
+            const avatarEl = document.getElementById('bm-doctor-avatar');
+            avatarEl.src = doc.image;
+            avatarEl.onerror = () => { avatarEl.src = 'https://placehold.co/150x150/F0FDFA/0D9488?text=CareBook'; };
+
+            document.getElementById('bm-specialty-tag').textContent = doc.specialty;
+            document.getElementById('bm-doctor-name').textContent = doc.name;
+            document.getElementById('bm-clinic-branch').textContent = doc.clinic;
+            document.getElementById('bm-fee-display').textContent = formatPKR(doc.fee);
+
+            renderDatePills();
+            renderTimeSlotPills(doc);
+
+            document.getElementById('booking-modal').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeBookingModal() {
+            document.getElementById('booking-modal').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function renderDatePills() {
+            const container = document.getElementById('bm-date-pills');
+            container.innerHTML = DATE_OPTIONS.map(d => {
+                const isSel = state.selectedDate === d.id;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectBookingDate('${d.id}')"
+                        class="p-2.5 rounded-xl border text-center transition-all ${
+                            isSel
+                            ? 'border-med bg-med-light text-med-dark shadow-2xs'
+                            : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'
+                        }"
+                    >
+                        <p class="text-xs font-extrabold">${d.label}</p>
+                        <p class="text-[11px] opacity-75 mt-0.5">${d.sub}</p>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBookingDate(dateId) {
+            state.selectedDate = dateId;
+            renderDatePills();
+        }
+
+        function renderTimeSlotPills(doc) {
+            const container = document.getElementById('bm-time-pills');
+            container.innerHTML = doc.slots.map(slot => {
+                const isSel = state.selectedSlot === slot;
+                return `
+                    <button
+                        type="button"
+                        onclick="selectBookingSlot('${slot}')"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
+                            isSel
+                            ? 'bg-med text-white border-med shadow-sm shadow-med/20'
+                            : 'bg-white hover:bg-med-light text-slate-700 border-slate-200'
+                        }"
+                    >
+                        ${slot}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectBookingSlot(slot) {
+            state.selectedSlot = slot;
+            document.getElementById('bm-slot-error').classList.add('hidden');
+            const doc = DOCTORS_AND_SERVICES.find(d => d.id === state.activeBookingDoctorId);
+            if (doc) renderTimeSlotPills(doc);
+        }
+
+        function confirmAppointmentBooking(e) {
+            e.preventDefault();
+            if (!state.selectedSlot) {
+                document.getElementById('bm-slot-error').classList.remove('hidden');
+                return;
+            }
+
+            const doc = DOCTORS_AND_SERVICES.find(d => d.id === state.activeBookingDoctorId);
+            if (!doc) return;
+
+            const patientName = document.getElementById('patient-name').value.trim();
+            const patientPhone = document.getElementById('patient-phone').value.trim();
+            const notes = document.getElementById('patient-notes').value.trim();
+            const refCode = 'APT-' + Math.floor(1000 + Math.random() * 9000);
+
+            const newBooking = {
+                ref: refCode,
+                doctorId: doc.id,
+                doctorName: doc.name,
+                specialty: doc.specialty,
+                clinic: doc.clinic,
+                fee: doc.fee,
+                date: state.selectedDate,
+                slot: state.selectedSlot,
+                patientName,
+                patientPhone,
+                notes,
+                status: 'Confirmed'
+            };
+
+            state.bookings.unshift(newBooking);
+            updateBookingsBadge();
+
+            // Populate confirmation panel
+            document.getElementById('conf-booking-ref').textContent = refCode;
+            document.getElementById('conf-doctor').textContent = doc.name;
+            document.getElementById('conf-slot').textContent = `${state.selectedDate} at ${state.selectedSlot}`;
+            document.getElementById('conf-patient').textContent = `${patientName} (${patientPhone})`;
+            document.getElementById('conf-fee').textContent = formatPKR(doc.fee);
+
+            document.getElementById('booking-form').classList.add('hidden');
+            document.getElementById('bm-confirmation-view').classList.remove('hidden');
+            showToast(`Booked ${state.selectedDate} • ${state.selectedSlot}`);
+        }
+
+        // -------------------- MY BOOKINGS DRAWER & CANCELLATION --------------------
+        function updateBookingsBadge() {
+            const activeCount = state.bookings.filter(b => b.status === 'Confirmed').length;
+            document.getElementById('header-bookings-count').textContent = activeCount;
+        }
+
+        function openBookingsDrawer() {
+            renderBookingsDrawerList();
+            document.getElementById('bookings-drawer').classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+        }
+
+        function closeBookingsDrawer() {
+            document.getElementById('bookings-drawer').classList.add('hidden');
+            document.body.classList.remove('overflow-hidden');
+        }
+
+        function setBookingsFilter(mode) {
+            state.bookingsFilter = mode;
+            const activeBtn = document.getElementById('b-filter-active');
+            const allBtn = document.getElementById('b-filter-all');
+
+            if (mode === 'active') {
+                activeBtn.className = 'px-3 py-1.5 rounded-lg bg-med text-white transition-colors';
+                allBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200/70 transition-colors';
+            } else {
+                allBtn.className = 'px-3 py-1.5 rounded-lg bg-med text-white transition-colors';
+                activeBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200/70 transition-colors';
+            }
+            renderBookingsDrawerList();
+        }
+
+        function cancelAppointmentBooking(refCode) {
+            const item = state.bookings.find(b => b.ref === refCode);
+            if (!item) return;
+            item.status = 'Cancelled';
+            updateBookingsBadge();
+            renderBookingsDrawerList();
+            showToast(`Appointment ${refCode} cancelled`);
+        }
+
+        function renderBookingsDrawerList() {
+            const container = document.getElementById('bookings-list-container');
+            const subEl = document.getElementById('bookings-drawer-sub');
+
+            const list = state.bookingsFilter === 'active'
+                ? state.bookings.filter(b => b.status === 'Confirmed')
+                : state.bookings;
+
+            const confirmedTotal = state.bookings.filter(b => b.status === 'Confirmed').length;
+            subEl.textContent = `${confirmedTotal} upcoming ${confirmedTotal === 1 ? 'appointment' : 'appointments'}`;
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center py-14">
+                        <div class="w-16 h-16 rounded-2xl bg-med-light text-med flex items-center justify-center text-2xl mb-3">
+                            <i class="fa-regular fa-calendar"></i>
+                        </div>
+                        <h4 class="font-display font-bold text-slate-900">No ${state.bookingsFilter === 'active' ? 'upcoming' : ''} appointments</h4>
+                        <p class="text-xs text-slate-500 max-w-xs mt-1">Select any doctor or diagnostic service to reserve a time slot.</p>
+                        <button onclick="closeBookingsDrawer()" class="mt-5 px-5 py-2.5 rounded-xl bg-med text-white text-xs font-bold hover:bg-med-dark transition-colors">
+                            Browse Specialists
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = list.map(b => {
+                const isConfirmed = b.status === 'Confirmed';
+                const statusBadge = isConfirmed
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200';
+
+                return `
+                    <div class="p-4 rounded-2xl border border-slate-200/80 bg-slate-50/70 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="font-mono text-[11px] font-bold text-med bg-med-light px-2 py-0.5 rounded">${b.ref}</span>
+                                <h5 class="font-display font-bold text-sm text-slate-900 mt-1">${b.doctorName}</h5>
+                                <p class="text-xs text-slate-500">${b.specialty} • ${b.clinic}</p>
+                            </div>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border shrink-0 ${statusBadge}">
+                                ${b.status}
+                            </span>
+                        </div>
+
+                        <div class="p-2.5 rounded-xl bg-white border border-slate-200/70 flex items-center justify-between text-xs">
+                            <span class="font-bold text-slate-800">
+                                <i class="fa-regular fa-clock text-med mr-1"></i>${b.date} • ${b.slot}
+                            </span>
+                            <span class="font-display font-extrabold text-med">${formatPKR(b.fee)}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between text-xs text-slate-600">
+                            <span>Patient: <strong class="text-slate-800">${b.patientName}</strong> (${b.patientPhone})</span>
+                            ${isConfirmed ? `
+                                <button type="button" onclick="cancelAppointmentBooking('${b.ref}')" class="px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] transition-colors">
+                                    Cancel Slot
+                                </button>
+                            ` : ''}
+                        </div>
+                        ${b.notes ? `<p class="text-[11px] text-slate-500 italic">Note: "${b.notes}"</p>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // -------------------- TOAST HELPER --------------------
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = msg;
+            toast.classList.remove('hidden');
+            toast.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                toast.classList.remove('flex');
+            }, 2600);
+        }
+    </script>
+</body>
+</html>
